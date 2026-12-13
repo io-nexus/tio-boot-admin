@@ -12,7 +12,7 @@
   <packaging>jar</packaging>
   <name>tio-boot-admin-web</name>
   <description>tio-boot admin web</description>
-  <url>https://github.com/litongjava/tio-boot-admin</url>
+  <url>https://github.com/io-nexus/tio-boot-admin</url>
 
   <dependencies>
     <dependency>
@@ -133,9 +133,9 @@
   </developers>
 
   <scm>
-    <connection>scm:git:git@github.com:litongjava/tio-boot-admin.git</connection>
-    <developerConnection>scm:git:git@github.com:litongjava/tio-boot-admin.git</developerConnection>
-    <url>git@github.com:litongjava/tio-boot-admin.git</url>
+    <connection>scm:git:git@github.com:io-nexus/tio-boot-admin.git</connection>
+    <developerConnection>scm:git:git@github.com:io-nexus/tio-boot-admin.git</developerConnection>
+    <url>git@github.com:io-nexus/tio-boot-admin.git</url>
   </scm>
 
   <build>
