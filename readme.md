@@ -1,6 +1,6 @@
 # tio-boot-admin
 
-基于 tio-boot 的后台管理中间层。使用 JDK 21 构建，项目介绍与配置见 [Admin 文档](https://tio-boot.com/zh/74_tio-boot-admin/)。
+基于 tio-boot 的后台管理中间层。使用 JDK 21 构建，项目介绍与配置见 [Admin 文档](https://tio-boot.com/zh/75_tio-boot-admin/)。
 
 ## 公共组件
 
