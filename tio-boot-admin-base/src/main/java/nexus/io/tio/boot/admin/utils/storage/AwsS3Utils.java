@@ -1,10 +1,9 @@
 package nexus.io.tio.boot.admin.utils.storage;
 
 import java.io.File;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
+import nexus.io.tio.boot.extension.storage.S3Storage;
 import nexus.io.tio.utils.environment.EnvUtils;
 import nexus.io.tio.utils.http.ContentTypeUtils;
 import nexus.io.tio.utils.hutool.FilenameUtils;
@@ -13,15 +12,9 @@ import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.ProfileCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
-import software.amazon.awssdk.core.sync.RequestBody;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
-import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 /**
  * Tong Li
@@ -39,14 +32,7 @@ public class AwsS3Utils {
 
   public static final Duration DEFAULT_PRESIGN_EXPIRES = Duration.ofMinutes(30);
 
-  private static final Region REGION = Region.of(regionName);
-  private static final AwsCredentialsProvider CREDENTIALS_PROVIDER = resolveCredentialsProvider();
-
-  private static final S3Client S3_CLIENT = S3Client.builder().region(REGION).credentialsProvider(CREDENTIALS_PROVIDER)
-      .build();
-
-  private static final S3Presigner PRESIGNER = S3Presigner.builder().region(REGION)
-      .credentialsProvider(CREDENTIALS_PROVIDER).build();
+  private static final S3Storage STORAGE = S3Storage.aws(regionName, resolveCredentialsProvider(), bucketName, domain);
 
   // -------------------------
   // Upload
@@ -59,10 +45,7 @@ public class AwsS3Utils {
   public static PutObjectResponse upload(String bucketName, String targetName, byte[] fileContent, String suffix) {
     try {
       String contentType = ContentTypeUtils.getContentType(suffix);
-      PutObjectRequest putOb = PutObjectRequest.builder().bucket(bucketName).key(targetName).contentType(contentType)
-          .build();
-
-      return S3_CLIENT.putObject(putOb, RequestBody.fromBytes(fileContent));
+      return STORAGE.upload(bucketName, targetName, fileContent, contentType);
     } catch (Exception e) {
       throw new RuntimeException("S3 upload failed, bucket=" + bucketName + ", key=" + targetName, e);
     }
@@ -78,10 +61,7 @@ public class AwsS3Utils {
     String contentType = ContentTypeUtils.getContentType(suffix);
 
     try {
-      PutObjectRequest putOb = PutObjectRequest.builder().bucket(bucketName).key(targetName).contentType(contentType)
-          .build();
-
-      return S3_CLIENT.putObject(putOb, RequestBody.fromFile(file));
+      return STORAGE.upload(bucketName, targetName, file, contentType);
     } catch (Exception e) {
       throw new RuntimeException("S3 upload failed, bucket=" + bucketName + ", key=" + targetName, e);
     }
@@ -92,21 +72,14 @@ public class AwsS3Utils {
   // -------------------------
 
   public static String getUrl(String targetUri) {
-    if (isNotBlank(domain)) {
-      return "https://" + domain + "/" + targetUri;
-    } else {
-      return String.format(urlFormat, bucketName, regionName, targetUri);
-    }
+    return getUrl(regionName, bucketName, targetUri);
   }
 
   public static String getUrl(String bucketName, String targetUri) {
-    if (isNotBlank(domain)) {
-      return "https://" + domain + "/" + targetUri;
-    } else {
-      return String.format(urlFormat, bucketName, regionName, targetUri);
-    }
+    return getUrl(regionName, bucketName, targetUri);
   }
 
+  // Admin keeps the supplied URI verbatim and uses its CDN for all AWS buckets.
   public static String getUrl(String regionName, String bucketName, String targetUri) {
     if (isNotBlank(domain)) {
       return "https://" + domain + "/" + targetUri;
@@ -155,31 +128,8 @@ public class AwsS3Utils {
    */
   public static String getPresignedDownloadUrl(String regionName, String bucket, String key, Duration expires,
       String downloadFilename, String contentType) {
-    if (expires == null) {
-      expires = DEFAULT_PRESIGN_EXPIRES;
-    }
-
     try {
-      GetObjectRequest.Builder getReqBuilder = GetObjectRequest.builder().bucket(bucket).key(key);
-
-      if (isNotBlank(downloadFilename)) {
-        String safe = downloadFilename.replace("\"", "");
-        String encoded = URLEncoder.encode(downloadFilename, StandardCharsets.UTF_8).replace("+", "%20");
-        String disposition = "attachment; filename=\"" + safe + "\"; filename*=UTF-8''" + encoded;
-        getReqBuilder.responseContentDisposition(disposition);
-      } else {
-        getReqBuilder.responseContentDisposition("attachment");
-      }
-
-      if (isNotBlank(contentType)) {
-        getReqBuilder.responseContentType(contentType);
-      }
-
-      GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder().signatureDuration(expires)
-          .getObjectRequest(getReqBuilder.build()).build();
-
-      PresignedGetObjectRequest presigned = PRESIGNER.presignGetObject(presignRequest);
-      return presigned.url().toString();
+      return STORAGE.presignGet(regionName, bucket, key, expires, downloadFilename, contentType);
     } catch (Exception e) {
       throw new RuntimeException(
           "Generate presigned download url failed, region=" + regionName + ", bucket=" + bucket + ", key=" + key, e);
@@ -191,19 +141,16 @@ public class AwsS3Utils {
   // -------------------------
 
   public static S3Client buildClient() {
-    return S3_CLIENT;
+    return STORAGE.client();
   }
 
   public static S3Presigner buildPresigner() {
-    return PRESIGNER;
+    return STORAGE.presigner();
   }
 
   public static S3Presigner buildPresigner(String regionName) {
-    if (AwsS3Utils.regionName.equals(regionName)) {
-      return PRESIGNER;
-    }
-
-    return S3Presigner.builder().region(Region.of(regionName)).credentialsProvider(CREDENTIALS_PROVIDER).build();
+    return !isNotBlank(regionName) || regionName.equals(AwsS3Utils.regionName) ? buildPresigner()
+        : STORAGE.createPresigner(regionName);
   }
 
   private static AwsCredentialsProvider resolveCredentialsProvider() {
@@ -230,14 +177,6 @@ public class AwsS3Utils {
   }
 
   public static void shutdown() {
-    try {
-      PRESIGNER.close();
-    } catch (Exception ignored) {
-    }
-
-    try {
-      S3_CLIENT.close();
-    } catch (Exception ignored) {
-    }
+    STORAGE.close();
   }
 }

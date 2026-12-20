@@ -21,6 +21,10 @@
       <version>${project.version}</version>
     </dependency>
     <dependency>
+      <groupId>nexus.io</groupId>
+      <artifactId>tio-boot-oauth</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>
       <version>${lombok-version}</version>
@@ -30,43 +34,36 @@
     <dependency>
       <groupId>nexus.io</groupId>
       <artifactId>tio-core</artifactId>
-      <version>${tio-boot.version}</version>
     </dependency>
 
     <dependency>
       <groupId>nexus.io</groupId>
       <artifactId>tio-http-common</artifactId>
-      <version>${tio-boot.version}</version>
     </dependency>
 
     <dependency>
       <groupId>nexus.io</groupId>
       <artifactId>tio-http-server</artifactId>
-      <version>${tio-boot.version}</version>
     </dependency>
 
     <dependency>
       <groupId>nexus.io</groupId>
       <artifactId>tio-websocket-client</artifactId>
-      <version>${tio-boot.version}</version>
     </dependency>
 
     <dependency>
       <groupId>nexus.io</groupId>
       <artifactId>tio-websocket-server</artifactId>
-      <version>${tio-boot.version}</version>
     </dependency>
     <dependency>
       <groupId>nexus.io</groupId>
       <artifactId>tio-boot</artifactId>
-      <version>${tio-boot.version}</version>
     </dependency>
 
 
     <dependency>
       <groupId>nexus.io</groupId>
       <artifactId>hotswap-classloader</artifactId>
-      <version>${hotswap-classloader.version}</version>
     </dependency>
 
 
@@ -80,7 +77,7 @@
     <dependency>
       <groupId>redis.clients</groupId>
       <artifactId>jedis</artifactId>
-      <version>3.6.3</version>
+      <version>4.3.1</version>
       <scope>provided</scope>
     </dependency>
 
